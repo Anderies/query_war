@@ -4,6 +4,7 @@ import sqlite3
 import time
 import statistics
 import matplotlib.pyplot as plt
+from tqdm import tqdm
 
 
 DB_PATH = 'raw_test.db'
@@ -23,7 +24,7 @@ def run_benchmark():
         )''')
         conn.commit()
         total_insert, total_read, total_update, total_delete = 0, 0, 0, 0
-        for uid in range(1, 1001):
+        for uid in tqdm(range(1, 1001), desc=f"Trial {trial+1}/5", unit="user"):
             # Insert
             start = time.time()
             for i in range(50):
@@ -65,7 +66,7 @@ def run_benchmark():
         read_times.append(total_read)
         update_times.append(total_update)
         delete_times.append(total_delete)
-        print(f"Percobaan {trial+1} selesai.")
+        print(f"Percobaan {trial+1} selesai. Insert: {total_insert:.2f}s, Read: {total_read:.2f}s, Update: {total_update:.2f}s, Delete: {total_delete:.2f}s")
 
     print("\n=== Hasil Benchmark RAW SQL (Rata-rata 5x) ===")
     print(f"Insert: {statistics.mean(insert_times):.2f} detik")
