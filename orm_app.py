@@ -25,6 +25,7 @@ def run_benchmark():
         Base.metadata.drop_all(engine)
         Base.metadata.create_all(engine)
         total_insert, total_read, total_update, total_delete = 0, 0, 0, 0
+        
         for uid in tqdm(range(1, 1001), desc=f"Trial {trial+1}/5", unit="user"):
             session = Session()
             # Insert
