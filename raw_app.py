@@ -6,11 +6,15 @@ import statistics
 import matplotlib.pyplot as plt
 from tqdm import tqdm
 
+# Tambahan untuk mengukur CPU dan RAM
+import psutil
+
 
 DB_PATH = 'raw_test.db'
 
 def run_benchmark():
     insert_times, read_times, update_times, delete_times = [], [], [], []
+    cpu_usages, ram_usages = [], []
     for trial in range(5):
         # Setup database
         conn = sqlite3.connect(DB_PATH)
@@ -24,7 +28,14 @@ def run_benchmark():
         )''')
         conn.commit()
         total_insert, total_read, total_update, total_delete = 0, 0, 0, 0
+        # Monitor CPU & RAM usage
+        process = psutil.Process()
+        cpu_samples = []
+        ram_samples = []
         for uid in tqdm(range(1, 1001), desc=f"Trial {trial+1}/5", unit="user"):
+            # Sample CPU and RAM usage
+            cpu_samples.append(process.cpu_percent(interval=None))
+            ram_samples.append(process.memory_info().rss / (1024 * 1024))  # MB
             # Insert
             start = time.time()
             for i in range(50):
@@ -35,14 +46,14 @@ def run_benchmark():
             conn.commit()
             total_insert += time.time() - start
 
-            # Read
+            # Read 10 Produts
             start = time.time()
             for _ in range(50):
                 cur.execute('SELECT * FROM products LIMIT 10')
                 cur.fetchall()
             total_read += time.time() - start
 
-            # Update
+            # Update Price
             start = time.time()
             for i in range(50):
                 cur.execute(
@@ -62,17 +73,24 @@ def run_benchmark():
             conn.commit()
             total_delete += time.time() - start
         conn.close()
+        # Calculate average CPU and RAM usage for this trial
+        avg_cpu = sum(cpu_samples) / len(cpu_samples) if cpu_samples else 0
+        avg_ram = sum(ram_samples) / len(ram_samples) if ram_samples else 0
+        cpu_usages.append(avg_cpu)
+        ram_usages.append(avg_ram)
         insert_times.append(total_insert)
         read_times.append(total_read)
         update_times.append(total_update)
         delete_times.append(total_delete)
-        print(f"Percobaan {trial+1} selesai. Insert: {total_insert:.2f}s, Read: {total_read:.2f}s, Update: {total_update:.2f}s, Delete: {total_delete:.2f}s")
+        print(f"Percobaan {trial+1} selesai. Insert: {total_insert:.2f}s, Read: {total_read:.2f}s, Update: {total_update:.2f}s, Delete: {total_delete:.2f}s, CPU: {avg_cpu:.2f}%, RAM: {avg_ram:.2f} MB")
 
     print("\n=== Hasil Benchmark RAW SQL (Rata-rata 5x) ===")
     print(f"Insert: {statistics.mean(insert_times):.2f} detik")
     print(f"Read  : {statistics.mean(read_times):.2f} detik")
     print(f"Update: {statistics.mean(update_times):.2f} detik")
     print(f"Delete: {statistics.mean(delete_times):.2f} detik")
+    print(f"Avg CPU Usage: {statistics.mean(cpu_usages):.2f}%")
+    print(f"Avg RAM Usage: {statistics.mean(ram_usages):.2f} MB")
     # Estimasi biaya (misal: 1 detik = $0.0001)
     total_cost = (statistics.mean(insert_times) + statistics.mean(read_times) + statistics.mean(update_times) + statistics.mean(delete_times)) * 0.0001
     print(f"Estimasi biaya (simulasi): ${total_cost:.4f}")
@@ -84,9 +102,11 @@ def run_benchmark():
     plt.plot(trials, read_times, marker='o', label='Read')
     plt.plot(trials, update_times, marker='o', label='Update')
     plt.plot(trials, delete_times, marker='o', label='Delete')
+    plt.plot(trials, cpu_usages, marker='o', label='CPU Usage (%)')
+    plt.plot(trials, ram_usages, marker='o', label='RAM Usage (MB)')
     plt.xlabel('Percobaan ke-')
-    plt.ylabel('Waktu (detik)')
-    plt.title('Waktu per Operasi per Percobaan (RAW SQL)')
+    plt.ylabel('Waktu (detik) / CPU (%) / RAM (MB)')
+    plt.title('Waktu, CPU, dan RAM per Percobaan (RAW SQL)')
     plt.legend()
     plt.grid(True)
     plt.tight_layout()
