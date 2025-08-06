@@ -89,9 +89,20 @@ def run_benchmark():
     print(f"Delete: {statistics.mean(delete_times):.2f} detik")
     print(f"Avg CPU Usage: {statistics.mean(cpu_usages):.2f}%")
     print(f"Avg RAM Usage: {statistics.mean(ram_usages):.2f} MB")
-    # Estimasi biaya (misal: 1 detik = $0.0001)
-    total_cost = (statistics.mean(insert_times) + statistics.mean(read_times) + statistics.mean(update_times) + statistics.mean(delete_times)) * 0.0001
-    print(f"Estimasi biaya (simulasi): ${total_cost:.4f}")
+    # Estimasi biaya berbasis CPU & RAM (simulasi)
+    # Info hardware: 4 core, 8 thread, 8GB RAM
+    cpu_threads = 8
+    cpu_rate = 0.00005  # USD per core-second
+    ram_rate = 0.0000007  # USD per MB-second
+    # Total waktu eksekusi (detik)
+    total_time = statistics.mean(insert_times) + statistics.mean(read_times) + statistics.mean(update_times) + statistics.mean(delete_times)
+    avg_cpu = statistics.mean(cpu_usages)
+    avg_ram = statistics.mean(ram_usages)
+    # Estimasi biaya CPU dan RAM
+    cpu_cost = (avg_cpu / 100) * total_time * cpu_threads * cpu_rate
+    ram_cost = avg_ram * total_time * ram_rate
+    total_cost = cpu_cost + ram_cost
+    print(f"Estimasi biaya (simulasi, CPU+RAM): ${total_cost:.4f} (CPU: ${cpu_cost:.4f}, RAM: ${ram_cost:.4f})")
 
     # Plot per trial
     trials = list(range(1, 6))
